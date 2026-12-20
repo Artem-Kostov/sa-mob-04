@@ -1,0 +1,45 @@
+name: Проверки
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    name: Тесты
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+
+  image:
+    name: Образ и /health
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t stand .
+      - name: Запустить контейнер и опросить /health
+        run: |
+          docker run -d --name stand -p 127.0.0.1:8000:8000 stand
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fs http://localhost:8000/health; then exit 0; fi
+            sleep 2
+          done
+          docker logs stand
+          exit 1
+
+  passport:
+    name: Паспорт сдачи
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/passport.py >> "$GITHUB_STEP_SUMMARY"
