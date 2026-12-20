@@ -1,0 +1,22 @@
+# Заготовка сценария «Безопасное завершение поездки» (MOB-05…MOB-08).
+# Образец полностью описанного сценария — scenarios/_sample.yaml.
+scenario: safe-finish
+title: Безопасное завершение поездки
+feature_flag: FEATURE_SAFE_FINISH        # off | pilot | on
+entity: finish
+# TODO(OM3-DEV): допишите состояния своего сценария (всего 2–3).
+# Подсказка: FINISH_REQUESTED → CHECKING → ACCEPTED | RETRY | OPERATOR_REVIEW
+states: [FINISH_REQUESTED, CHECKING]
+initial: FINISH_REQUESTED
+actions:
+  submit_photo:                         # готовое действие: не переименовывайте его
+    from: [FINISH_REQUESTED]
+    to: CHECKING
+    roles: [owner]
+    calls: geo.check_zone                # обращение к внешней системе
+    on_fail: FINISH_REQUESTED               # если она недоступна — остаёмся в этом состоянии
+  # TODO(OM3-DEV): добавьте остальные действия. Для одного из них укажите
+  # guard: имя своего правила из app/rules.py
+audit: [submit_photo]
+# TODO(OM3-SEC): допишите в список audit события, которые должны попадать в журнал,
+# в том числе access_denied.
