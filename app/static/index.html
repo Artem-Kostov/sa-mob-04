@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стенд MOB-04 · Корпоративные поездки</title>
+<style>
+  body { font-family: system-ui, Arial, sans-serif; margin: 0; background: #ececec; color: #1a1a1a; }
+  header { background: #111; color: #fff; padding: 14px 20px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0 12px 0 0; }
+  header label { font-size: 13px; color: #c5c5c5; }
+  select, button, input { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid #bbb; }
+  button { background: #745bff; color: #fff; border: 0; cursor: pointer; }
+  button.ghost { background: #fff; color: #1a1a1a; border: 1px solid #bbb; }
+  button.warn-btn { background: #c2410c; color: #fff; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 20px; }
+  section { background: #f6f6f6; border-radius: 14px; padding: 16px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .item { background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+  .item.active { outline: 2px solid #745bff; }
+  .muted { color: #6f6f6f; font-size: 13px; }
+  .state { font-weight: 700; color: #745bff; }
+  .banner { background: #eef2ff; border-left: 4px solid #745bff; padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: 13px; }
+  .banner.err { background: #fef2f2; border-left-color: #c2410c; color: #9a3412; }
+  .banner.ok { background: #ecfdf5; border-left-color: #059669; color: #065f46; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 8px 0; }
+  .kv div { background: #fff; border-radius: 8px; padding: 8px; font-size: 12px; }
+  .kv b { display: block; font-size: 15px; margin-top: 2px; }
+  pre { background: #111; color: #eaeaea; padding: 10px; border-radius: 10px; overflow: auto; font-size: 12px; max-height: 240px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  td, th { border-bottom: 1px solid #ddd; padding: 4px 6px; text-align: left; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .warn { color: #c2410c; font-weight: 600; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #e5e7eb; }
+  .pill.alert { background: #fee2e2; color: #991b1b; font-weight: 700; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Стенд</h1>
+  <label>Пользователь <select id="user"></select></label>
+  <label>Внешняя система (имитация) <select id="partner"></select></label>
+  <span id="flags" class="row"></span>
+  <button class="ghost" onclick="control({shift_minutes: 6})">+6 мин (устаревание HR)</button>
+  <button class="ghost" onclick="control({shift_minutes: 10})">+10 минут</button>
+  <button class="ghost" onclick="control({reset: true})">Сбросить стенд</button>
+</header>
+<main>
+  <section>
+    <h2>Мои объекты</h2>
+    <div id="items"></div>
+    <p class="muted">В списке — карточки, доступные выбранной роли. Внешние сервисы (HR, тариф, биллинг) заменены учебным имитатором.</p>
+  </section>
+
+  <section>
+    <h2>Сценарий</h2>
+    <div id="card" class="muted">Выберите объект слева (например, TR-101 для MOB-04).</div>
+  </section>
+
+  <section>
+    <h2>Корпоративный лимит и имитатор HR (MOB-04)</h2>
+    <div id="corp-status" class="muted">Загрузка...</div>
+    <hr style="border:0;border-top:1px solid #ddd;margin:12px 0;">
+    <p class="muted">Отправка кадрового события разрешена ролям <code>company_admin</code>, <code>operator</code>, <code>system</code>. Для роли сотрудника сервер вернёт <code>403 Нет доступа</code>.</p>
+    <div class="row">
+      <button class="warn-btn" onclick="sendHr('EMP-001', 'hr-evt-8', 8, 'dismissed')">Увольнение Ани v8</button>
+      <button class="ghost" onclick="sendHr('EMP-001', 'hr-evt-8', 8, 'dismissed')">Дубликат v8</button>
+      <button class="ghost" onclick="sendHr('EMP-001', 'hr-evt-7-late', 7, 'active')">Устаревший active v7</button>
+      <button class="ghost" onclick="sendHr('EMP-001', 'hr-evt-9', 9, 'active')">Восстановление active v9</button>
+    </div>
+    <div id="hr-result"></div>
+  </section>
+
+  <section>
+    <h2>Журнал аудита и диагностика сбоев</h2>
+    <div id="diag" class="muted" style="margin-bottom:10px;">Диагностика доступна ролям operator / company_admin / system.</div>
+    <div id="audit" class="muted">Журнал аудита доступен служебным ролям (operator).</div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let stand = null, current = null, opened = null;
+const login = () => $('user').value;
+
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: { 'X-Demo-User': login(), 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: res.status, data: await res.json().catch(() => ({})) };
+}
+
+async function control(body) {
+  await api('POST', '/api/stand', body);
+  if (body.reset) {
+    current = null;
+    $('hr-result').innerHTML = '';
+  }
+  await refresh();
+}
+
+async function sendHr(empExtId, eventId, revision, status) {
+  const res = await api('POST', '/api/corporate/hr-events', {
+    company_id: 'ACME-01',
+    employee_ext_id: empExtId,
+    event_id: eventId,
+    hr_revision: revision,
+    status,
+  });
+  const cls = res.status === 200 ? 'ok' : 'err';
+  $('hr-result').innerHTML = `<div class="banner ${cls}">HTTP ${res.status}: ${JSON.stringify(res.data)}</div>`;
+  await refresh();
+}
+
+async function refresh() {
+  const keep = login();
+  stand = await fetch('/api/stand').then((r) => r.json());
+  $('title').textContent = 'Стенд · ' + stand.domain.name + ' (MOB-04)';
+  $('user').innerHTML = stand.users.map((u) => `<option value="${u.login}">${u.name}</option>`).join('');
+  if (keep) $('user').value = keep;
+  $('partner').innerHTML = ['ok', 'slow', 'down', 'duplicate', 'bad_data']
+    .map((m) => `<option ${m === stand.partner_mode ? 'selected' : ''}>${m}</option>`).join('');
+  $('flags').innerHTML = Object.entries(stand.flags).map(([name, value]) =>
+    `<label>${name} <select onchange="control({env: {'${name}': this.value}})">` +
+    ['off', 'pilot', 'on'].map((v) => `<option ${v === value ? 'selected' : ''}>${v}</option>`).join('') +
+    '</select></label>').join('');
+
+  const items = (await api('GET', '/api/items')).data;
+  $('items').innerHTML = (items.length ? items : []).map((i) =>
+    `<div class="item ${i.id === current ? 'active' : ''}" onclick="openItem('${i.id}')">` +
+    `<b>${i.id}</b> · <span class="state">${i.state}</span><br>` +
+    `<span class="muted">${i.title}</span></div>`
+  ).join('') || '<p class="muted">У этого пользователя нет объектов.</p>';
+
+  if (current) await showCard();
+  else $('card').textContent = 'Выберите объект слева (например, TR-101 для MOB-04).';
+
+  // Корпоративный статус
+  const corp = await api('GET', '/api/corporate/status');
+  if (corp.status === 200) {
+    const accs = Object.values(corp.data.accounts || {});
+    const accHtml = accs.map((a) =>
+      `<div class="kv">` +
+      `<div>Сотрудник (${a.company_id})<b>${a.login}</b></div>` +
+      `<div>HR статус / версия<b>${a.hr_status} · v${a.hr_revision}</b></div>` +
+      `<div>Лимит / Исп.<b>${a.limit} ₽ / ${a.used} ₽</b></div>` +
+      `<div>Резерв / Доступно<b>${a.reserved} ₽ / ${a.available} ₽</b></div>` +
+      `<div>Возраст HR (порог ${corp.data.hr_freshness_min} мин*)<b>${a.hr_age_sec} с</b></div>` +
+      `</div>`
+    ).join('') || '<p class="muted">Нет видимых корпоративных привязок для этой роли.</p>';
+    const payHtml = (corp.data.payments || []).length
+      ? '<p class="muted">Подтверждённые платежи (имитатор): ' +
+        corp.data.payments.map((p) => `<code>${p.operation_key}</code> (${p.amount} ₽)`).join(', ') + '</p>'
+      : '<p class="muted">Подтверждённых корпоративных платежей пока нет.</p>';
+    $('corp-status').innerHTML = accHtml + payHtml +
+      `<p class="muted">* Пороги свежести HR (${corp.data.hr_freshness_min} мин) и таймаута (${stand.partner_timeout_ms} мс) — демо-допущения для показа.</p>`;
+  }
+
+  // Диагностика сбоев
+  const diag = await api('GET', '/api/corporate/diagnostics');
+  if (diag.status === 200) {
+    const d = diag.data;
+    const badge = d.alert_active
+      ? `<span class="pill alert">АЛЕРТ: ${d.recent_hr_timeouts} HR_TIMEOUT за ${d.alert_window_minutes} мин (порог ${d.alert_threshold_count}*)</span>`
+      : `<span class="pill">HR_TIMEOUT за ${d.alert_window_minutes} мин: ${d.recent_hr_timeouts} / ${d.alert_threshold_count}*</span>`;
+    $('diag').innerHTML = `<p><b>Диагностика HR (без PII):</b> ${badge}</p>` +
+      (d.events.length
+        ? '<table><tr><th>время</th><th>код</th><th>request_id</th><th>мс</th><th>операция</th></tr>' +
+          d.events.slice().reverse().map((e) =>
+            `<tr><td>${e.at.slice(11, 19)}</td><td>${e.code}</td><td>${e.request_id}</td><td>${e.duration_ms}</td><td>${e.operation}</td></tr>`
+          ).join('') + '</table>'
+        : '<p class="muted">Ошибок внешней системы пока нет.</p>');
+  } else {
+    $('diag').innerHTML = '<span class="muted">Диагностика доступна ролям operator / company_admin / system.</span>';
+  }
+
+  // Журнал аудита
+  const log = await api('GET', '/api/audit');
+  $('audit').innerHTML = log.status === 200
+    ? '<table><tr><th>время</th><th>событие</th><th>кто</th><th>объект</th><th>итог</th><th>детали</th></tr>' +
+      log.data.slice().reverse().map((r) =>
+        `<tr><td>${r.at.slice(11, 19)}</td><td>${r.event}</td><td>${r.user}</td><td>${r.item}</td><td>${r.result}</td><td>${r.details}</td></tr>`
+      ).join('') + '</table>'
+    : 'Журнал аудита доступен служебным ролям (operator).';
+}
+
+async function openItem(id) { current = id; opened = Date.now(); await refresh(); }
+
+async function showCard(message) {
+  const itemRes = await api('GET', '/api/items/' + current);
+  if (itemRes.status !== 200) {
+    $('card').innerHTML = `<p class="warn">Нет доступа к объекту ${current} (${itemRes.status}).</p>`;
+    return;
+  }
+  const item = itemRes.data;
+  const sc = (await api('GET', '/api/scenario/' + current)).data;
+  const left = item.ttl_min
+    ? `<p>Осталось времени: <b>${Math.max(0, Math.ceil(item.ttl_min - (Date.now() - opened) / 60000))} мин</b></p>` : '';
+  const banner = item.message
+    ? `<div class="banner ${item.state === 'CANCELLED' || item.state === 'REVIEW' ? 'err' : 'ok'}">${item.message}</div>` : '';
+  const actualInput = sc.available && sc.actions.includes('complete_trip')
+    ? `<label class="muted">Факт. сумма (₽): <input id="actual-cost" type="number" step="0.01" value="${item.actual_cost ?? item.cost}" style="width:90px;"></label>` : '';
+  $('card').innerHTML =
+    `<p><b>${item.id}</b> · ${item.title}</p>` +
+    `<p>${sc.title}: <span class="state">${sc.state}</span> · флаг <b>${sc.flag}</b></p>${left}${banner}` +
+    (sc.available
+      ? '<div class="row">' + actualInput +
+        (sc.actions.map((a) => `<button onclick="act('${a}')">${a}</button>`).join('') ||
+          '<span class="muted">Нет доступных действий.</span>') + '</div>'
+      : '<p class="warn">Функция выключена для этого пользователя.</p>') +
+    (message ? `<pre>${message}</pre>` : '') +
+    `<pre>${JSON.stringify(item, null, 2)}</pre>`;
+}
+
+async function act(name) {
+  let body = undefined;
+  if (name === 'complete_trip' && $('actual-cost')) {
+    body = { actual_cost: Number($('actual-cost').value) };
+  }
+  const res = await api('POST', `/api/scenario/${current}/${name}`, body);
+  await refresh();
+  await showCard(res.status + ' ' + JSON.stringify(res.data, null, 2));
+}
+
+$('user').onchange = () => { current = null; $('card').textContent = 'Выберите объект слева.'; refresh(); };
+$('partner').onchange = () => control({ env: { PARTNER_MODE: $('partner').value } });
+refresh();
+</script>
+</body>
+</html>
