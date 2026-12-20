@@ -1,0 +1,180 @@
+{
+  "domain": {
+    "name": "Сервис мобильности",
+    "title": "сервис аренды транспорта: поездки, подписки, корпоративные клиенты",
+    "partner": "имитатор внешних сервисов (HR компании, тарифный контур, биллинг)",
+    "service_roles": [
+      "operator"
+    ]
+  },
+  "users": [
+    {
+      "login": "rider_a",
+      "name": "Аня — сотрудник (участник пилота)",
+      "roles": [
+        "rider"
+      ],
+      "pilot": true
+    },
+    {
+      "login": "rider_b",
+      "name": "Булат — сотрудник (вне пилота)",
+      "roles": [
+        "rider"
+      ],
+      "pilot": false
+    },
+    {
+      "login": "company_admin",
+      "name": "Карина — администратор компании (демонстратор HR)",
+      "roles": [
+        "company_admin"
+      ],
+      "pilot": false
+    },
+    {
+      "login": "accountant",
+      "name": "Глеб — бухгалтер компании",
+      "roles": [
+        "accountant"
+      ],
+      "pilot": false
+    },
+    {
+      "login": "operator",
+      "name": "Оксана — оператор поддержки",
+      "roles": [
+        "operator"
+      ],
+      "pilot": false
+    },
+    {
+      "login": "system",
+      "name": "Система",
+      "roles": [
+        "system"
+      ],
+      "pilot": false
+    }
+  ],
+  "corporate_accounts": [
+    {
+      "login": "rider_a",
+      "company_id": "ACME-01",
+      "employee_ext_id": "EMP-001",
+      "hr_status": "active",
+      "hr_revision": 7,
+      "tariff_version": "CORP-2026-Q4",
+      "limit": 2000,
+      "used": 500,
+      "reserved": 0
+    },
+    {
+      "login": "rider_b",
+      "company_id": "ACME-01",
+      "employee_ext_id": "EMP-002",
+      "hr_status": "active",
+      "hr_revision": 3,
+      "tariff_version": "CORP-2026-Q4",
+      "limit": 1000,
+      "used": 600,
+      "reserved": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "SAMPLE-1",
+      "scenario": "sample-request",
+      "owner": "rider_a",
+      "title": "Образец: заявка на справку (в пилоте)",
+      "state": "NEW",
+      "pilot": true,
+      "used": 0,
+      "limit": 1
+    },
+    {
+      "id": "SAMPLE-2",
+      "scenario": "sample-request",
+      "owner": "rider_b",
+      "title": "Образец: заявка на справку (не в пилоте)",
+      "state": "NEW",
+      "pilot": false,
+      "used": 0,
+      "limit": 1
+    },
+    {
+      "id": "TR-101",
+      "scenario": "corporate-trip",
+      "owner": "rider_a",
+      "title": "Корпоративная поездка (пилот): оценка 650 ₽, факт 620 ₽",
+      "state": "MARKED",
+      "pilot": true,
+      "company_id": "ACME-01",
+      "employee_ext_id": "EMP-001",
+      "tariff_version": "CORP-2026-Q4",
+      "cost": 650,
+      "actual_cost": 620,
+      "reserved": 0,
+      "payment_status": "none",
+      "final_type": "pending",
+      "operation_key": null,
+      "message": "Ожидает проверки корпоративного допуска"
+    },
+    {
+      "id": "TR-102",
+      "scenario": "corporate-trip",
+      "owner": "rider_b",
+      "title": "Корпоративная поездка (вне пилота): оценка 540 ₽ (остаток лимита 400 ₽)",
+      "state": "MARKED",
+      "pilot": false,
+      "company_id": "ACME-01",
+      "employee_ext_id": "EMP-002",
+      "tariff_version": "CORP-2026-Q4",
+      "cost": 540,
+      "actual_cost": 540,
+      "reserved": 0,
+      "payment_status": "none",
+      "final_type": "pending",
+      "operation_key": null,
+      "message": "Ожидает проверки корпоративного допуска"
+    },
+    {
+      "id": "FN-201",
+      "scenario": "safe-finish",
+      "owner": "rider_a",
+      "title": "Завершение поездки у метро: фото загружено, GPS-точность 40 м",
+      "state": "FINISH_REQUESTED",
+      "pilot": true,
+      "gps_accuracy_m": 40
+    },
+    {
+      "id": "FN-202",
+      "scenario": "safe-finish",
+      "owner": "rider_b",
+      "title": "Завершение поездки во дворе: фото не загрузилось",
+      "state": "FINISH_REQUESTED",
+      "pilot": false,
+      "gps_accuracy_m": 15
+    },
+    {
+      "id": "SB-301",
+      "scenario": "subscription",
+      "owner": "rider_a",
+      "title": "Подписка «300 минут в месяц», пробный период, карта привязана",
+      "state": "TRIAL",
+      "pilot": true,
+      "minutes_left": 300,
+      "card_linked": true
+    },
+    {
+      "id": "SB-302",
+      "scenario": "subscription",
+      "owner": "rider_b",
+      "title": "Подписка «300 минут в месяц», пробный период, карта не привязана",
+      "state": "TRIAL",
+      "pilot": false,
+      "minutes_left": 300,
+      "card_linked": false
+    }
+  ]
+}

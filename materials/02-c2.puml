@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam ArrowColor #45555A
+skinparam defaultTextAlignment center
+top to bottom direction
+rectangle "Сотрудник" as employee #FFF3DF
+rectangle "Администратор / бухгалтерия" as users #FFF3DF
+rectangle "HR-система компании" as hr #EEF1F4
+rectangle "Банк-эквайер" as bank #EEF1F4
+rectangle "Платформа мобильности" {
+  rectangle "Мобильное приложение" as mobile #EEF1F4
+  rectangle "B2B-кабинет" as portal #EEF1F4
+  rectangle "Действующее ядро поездок\nзаказ, тарифы, платежи" as core #EEF1F4
+  rectangle "Корпоративные поездки\nAPI, импорт HR, обработчик задач, отчёт" as corp #D9F0E8
+  database "БД корпоративных поездок\nсотрудники, лимиты, поездки, журнал, задачи" as db #D9F0E8
+}
+employee --> mobile : синх. · заказ, результат
+users --> portal : синх. · сводка и отчёт
+mobile --> core : синх. · запрос поездки, статус
+portal --> corp : синх. · сводка, отчёт без маршрута
+core --> corp : синх. · допуск и старт\nасинх. · завершение, статус оплаты
+corp --> core : синх. · условия тарифа\nасинх. · оплата и отмена по ключу
+corp --> hr : пакетно · статус и версия по внешнему ID
+corp --> db : синх. · транзакции\nпакетно · отчёт за сутки
+core --> bank : асинх. результат\nзапрос оплаты, статус
+employee -[hidden]right- users
+@enduml

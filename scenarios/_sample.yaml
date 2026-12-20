@@ -1,0 +1,29 @@
+# ОБРАЗЕЦ полностью описанного сценария. Его не нужно менять: смотрите на него,
+# когда дописываете свою заготовку. На нём же работают готовые тесты.
+scenario: sample-request
+title: Образец — заявка на справку
+feature_flag: FEATURE_SAMPLE          # off | pilot | on
+entity: request
+states: [NEW, APPROVED, CANCELLED, MANUAL_REVIEW]
+initial: NEW
+actions:
+  approve:                            # имя действия
+    from: [NEW]                       # из каких состояний его можно выполнить
+    to: APPROVED                      # в какое состояние оно переводит
+    roles: [owner]                    # кому можно: owner — владелец объекта, остальное — роли из seed.json
+    guard: within_limit               # правило из app/rules.py
+    calls: registry.check             # обращение к внешней системе
+    on_fail: NEW                      # внешняя система недоступна: остаёмся в NEW, можно повторить
+    on_bad_data: MANUAL_REVIEW        # внешняя система прислала сомнительные данные
+    add: {approved_count: 1}          # числовое изменение полей объекта
+  remind:                             # действие, которое НЕ меняет состояние:
+    from: [NEW]                       # в режиме duplicate оно применится дважды —
+    to: NEW                           # состояние от повтора не защищает
+    roles: [owner]
+    calls: registry.notify
+    add: {reminders: 1}
+  cancel:
+    from: [NEW, MANUAL_REVIEW]
+    to: CANCELLED
+    roles: [owner, operator]
+audit: [approve, cancel, access_denied]   # какие события попадают в журнал аудита

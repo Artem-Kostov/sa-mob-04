@@ -1,0 +1,83 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam linetype ortho
+skinparam ArrowColor #45555A
+skinparam entityBackgroundColor #F4FAF7
+top to bottom direction
+entity "COMPANY · корпоративный клиент" as Company {
+  * company_id : UUID <<PK>>
+  --
+  * hr_cursor : TEXT
+  last_verified_at : TIMESTAMPTZ
+  * report_tz : TEXT
+}
+entity "MEMBERSHIP · привязка сотрудника" as Membership {
+  * membership_id : UUID <<PK>>
+  --
+  * company_id : UUID <<FK>>
+  * employee_ext_id : TEXT
+  user_id : UUID
+  * hr_status : TEXT
+  hr_revision : BIGINT
+}
+entity "HR_EVENT · входящие события" as HR {
+  * company_id : UUID <<PK, FK>>
+  * event_id : TEXT <<PK>>
+  --
+  * employee_ext_id : TEXT
+  * hr_revision : BIGINT
+  * received_at : TIMESTAMPTZ
+  applied_at : TIMESTAMPTZ
+  * result : TEXT
+}
+entity "QUOTA · учёт лимита периода" as Quota {
+  * quota_id : UUID <<PK>>
+  --
+  * membership_id : UUID <<FK>>
+  * period_start : DATE
+  * currency : CHAR(3)
+  * reserved_minor : BIGINT
+  * used_minor : BIGINT
+}
+entity "CORP_TRIP · допуск и итог поездки" as Trip {
+  * trip_id : UUID <<PK>>
+  --
+  * quota_id : UUID <<FK>>
+  * tariff_version : TEXT
+  * state : TEXT
+  * reserved_minor : BIGINT
+  actual_minor : BIGINT
+  started_at : TIMESTAMPTZ
+  completed_at : TIMESTAMPTZ
+  payment_state : TEXT
+  final_type : TEXT
+}
+entity "OUTBOX_TASK · задачи к исполнению" as Task {
+  * operation_key : TEXT <<PK>>
+  --
+  * trip_id : UUID <<FK>>
+  * action : TEXT
+  * status : TEXT
+  * next_attempt_at : TIMESTAMPTZ
+}
+entity "DAILY_REPORT · отчёт за сутки" as Report {
+  * company_id : UUID <<PK, FK>>
+  * report_day : DATE <<PK>>
+  * revision : INTEGER <<PK>>
+  --
+  * completeness : TEXT
+  published_at : TIMESTAMPTZ
+  * data_ref : TEXT
+}
+Company ||--o{ Membership
+Company ||--o{ HR
+Company ||--o{ Report
+Membership ||--o{ Quota
+Quota ||--o{ Trip
+Trip ||--o{ Task
+HR -[hidden]right- Membership
+Membership -[hidden]right- Report
+Trip -[hidden]right- Task
+@enduml

@@ -1,0 +1,22 @@
+# Заготовка сценария «Транспортная подписка» (MOB-09…MOB-12).
+# Образец полностью описанного сценария — scenarios/_sample.yaml.
+scenario: subscription
+title: Транспортная подписка
+feature_flag: FEATURE_SUBSCRIPTION        # off | pilot | on
+entity: subscription
+# TODO(OM3-DEV): допишите состояния своего сценария (всего 2–3).
+# Подсказка: TRIAL → ACTIVE → LIMIT_REACHED → RENEWED | CANCELLED
+states: [TRIAL, ACTIVE]
+initial: TRIAL
+actions:
+  activate:                         # готовое действие: не переименовывайте его
+    from: [TRIAL]
+    to: ACTIVE
+    roles: [owner]
+    calls: billing.charge                # обращение к внешней системе
+    on_fail: TRIAL               # если она недоступна — остаёмся в этом состоянии
+  # TODO(OM3-DEV): добавьте остальные действия. Для одного из них укажите
+  # guard: имя своего правила из app/rules.py
+audit: [activate]
+# TODO(OM3-SEC): допишите в список audit события, которые должны попадать в журнал,
+# в том числе access_denied.

@@ -1,0 +1,38 @@
+# Сценарий «Корпоративные поездки» (MOB-04: нестабильные интеграции).
+# Образец полностью описанного сценария — scenarios/_sample.yaml.
+scenario: corporate-trip
+title: Корпоративные поездки (MOB-04)
+feature_flag: FEATURE_CORPORATE_TRIP          # off | pilot | on
+entity: trip
+states: [MARKED, CONFIRMED, STARTED, COMPLETED, CANCELLED, REVIEW]
+initial: MARKED
+actions:
+  check_policy:                               # проверка допуска и резерв лимита (имя сохранено)
+    from: [MARKED]
+    to: CONFIRMED
+    roles: [owner, system]
+    guard: corporate_policy_allowed           # статус HR = active, свежесть HR <= 5 мин, остаток >= cost
+    calls: company.policy                     # имитация внешней проверки политики и HR
+    on_fail: MARKED                           # временный сбой/таймаут: резерв не создаётся, можно повторить
+    on_bad_data: REVIEW                       # некорректные данные партнёра: на ручную сверку, без допуска
+  start_trip:                                 # повторная проверка допуска перед стартом поездки
+    from: [CONFIRMED]
+    to: STARTED
+    roles: [owner, system]
+    guard: corporate_start_allowed            # повторно проверяем HR, свежесть и наличие резерва
+    calls: company.hr_check                   # имитация повторного обращения к HR
+    on_fail: CONFIRMED                        # временный сбой/таймаут: сохраняем CONFIRMED и резерв до сверки
+    on_bad_data: REVIEW                       # некорректные данные партнёра: на ручную сверку
+  complete_trip:                              # завершение поездки и однократная корпоративная оплата
+    from: [STARTED]
+    to: COMPLETED
+    roles: [owner, system]
+    guard: corporate_payment_allowed          # защита от повторной оплаты
+    calls: billing.charge                     # имитация оплаты по идемпотентному ключу
+    on_fail: STARTED                          # сбой/таймаут: оплата НЕ разрешается, резерв сохранён до сверки
+    on_bad_data: REVIEW                       # некорректный ответ партнёра: оплата НЕ проводится, в REVIEW
+  cancel_trip:                                # отмена неподтверждённой/подтверждённой поездки со снятием резерва
+    from: [MARKED, CONFIRMED, REVIEW]
+    to: CANCELLED
+    roles: [owner, company_admin, operator, system]
+audit: [check_policy, start_trip, complete_trip, cancel_trip, hr_event, access_denied]

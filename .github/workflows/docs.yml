@@ -1,0 +1,22 @@
+name: Документация
+
+on:
+  push:
+    paths: ["docs/**", "website/**", ".github/workflows/docs.yml"]
+  pull_request:
+    paths: ["docs/**", "website/**", ".github/workflows/docs.yml"]
+
+jobs:
+  build:
+    name: Сборка сайта
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install
+      - run: npm run build
