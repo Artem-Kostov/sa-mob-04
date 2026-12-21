@@ -1,0 +1,20 @@
+digraph C1 {
+  graph [rankdir=LR bgcolor=white pad=0.14 nodesep=0.42 ranksep=0.75 dpi=156]
+  node [shape=box style="rounded,filled" fontname="Arial" fontsize=13 color="#67787C" margin="0.13,0.09"]
+  edge [fontname="Arial" fontsize=11 color="#45555A" fontcolor="#344448" arrowsize=0.72]
+  { rank=same;
+    employee [label="Сотрудник" fillcolor="#FFF3DF"]
+    admin [label="Администратор\nкомпании" fillcolor="#FFF3DF"]
+    accounting [label="Бухгалтерия\nкомпании" fillcolor="#FFF3DF"]
+  }
+  system [label="Платформа мобильности\nКорпоративные поездки" fillcolor="#D9F0E8"]
+  { rank=same;
+    hr [label="HR-система\nкомпании" fillcolor="#EEF1F4"]
+    bank [label="Банк-эквайер" fillcolor="#EEF1F4"]
+  }
+  employee -> system [label="синх.\nзаказ, способ оплаты"]
+  admin -> system [label="синх.\nсотрудники, лимиты, сводка"]
+  accounting -> system [label="синх.\nотчёт T+1"]
+  system -> hr [label="пакетно\nвнешний ID, статус, версия"]
+  system -> bank [label="асинх. результат\nзапрос оплаты, статус"]
+}
